@@ -36,6 +36,9 @@ v7p3r_rl_models/*
 venv/*
 .history/*
 analysis_results/*
+archive/*
+development/*
+analytics/*
 
 # Private deployment artifacts and local engine history
 lichess/engines/*
@@ -107,6 +110,8 @@ pipenv.lock # For pipenv
 .python-version # For pyenv
 
 # Compiled files / caches
+**/bin/
+**/obj/
 *.pyc
 *.pyo
 *.pyd

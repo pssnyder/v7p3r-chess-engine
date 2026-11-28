@@ -1,5 +1,235 @@
 # Engine consolidation and controlled comparison
 
+## Revised migration and bot plan (2026-11-27)
+
+### Read-only project inventory (2026-11-28)
+
+- User selected IAP SSH, requested review before project-wide firewall changes,
+  and set a target below $10/month. Budget alerts do not impose a hard cap.
+- `v7p3r-lichess-bot` is active and billing is enabled. Compute instance,
+  persistent disk, reserved address, and snapshot lists returned no entries.
+  Two storage buckets remain, including an analytics bucket. Empty Compute
+  lists do not establish that the project has no other chargeable resources.
+- The default network has enabled ingress rules allowing SSH and RDP from
+  `0.0.0.0/0` without target restrictions. Two additional public SSH rules
+  target legacy production/test tags; a public port 8080 rule targets a labs
+  tag. These rules apply to matching future instances; no instance was found.
+- Compute API is enabled. A filtered enabled-service query returned no IAP or
+  Secret Manager entries. Firewall, IAM, service enablement, budgets, and other
+  resources were not modified. IAM role bindings, bucket access controls, billing
+  charges, token status, and effective organization policies remain unverified.
+- Further inspection found a ready Cloud Run service, `v7p3r-backend`, using
+  the default Compute service account. That account has project-wide Storage
+  Admin and Storage Object Viewer. Do not remove its existing roles or change
+  its identity without separately investigating and validating the backend.
+- Both existing storage buckets use uniform bucket-level access; public access
+  prevention is inherited, not explicitly enforced. Their bucket IAM listings
+  showed no `allUsers` or `allAuthenticatedUsers` grants. Effective inherited
+  organization policy, inherited project grants, object history, and public
+  exposure through other services were not comprehensively audited.
+- No project metadata values for `enable-oslogin`, `enable-oslogin-2fa`, or
+  `block-project-ssh-keys` were returned. This does not establish effective
+  organization policy or the settings of any future instance.
+- No Compute forwarding rules, routers, snapshots, or us-central1 scheduler jobs
+  were listed. This is not a full inventory of all regions or cloud products.
+- The default network has auto-created subnets; Private Google Access is off.
+  IAP can reach a VM without a public IP, but lichess-bot needs outbound Internet
+  access. Compare a public outbound IP with blocked public ingress against
+  Cloud NAT costs before deciding; IAP alone does not provide Internet egress.
+
+Proposed network changes, **not yet approved or executed**:
+
+1. Establish an IAP-only ingress rule scoped to the bot VM tag, TCP 22, source
+   `35.235.240.0/20`, and confirm IAP and OS Login permissions before deployment.
+2. Plan to disable `default-allow-ssh`, `default-allow-rdp`, and the two
+   `allow-ssh-lichess-*` public SSH rules after reviewing dependencies and
+   obtaining explicit approval. The default SSH/RDP rules apply to all instances
+   on the default network, so an IAP allow rule alone does not prevent public
+   ingress when a VM has an external IP. Preserve rollback instructions.
+3. Review the separately tagged labs HTTP rule and existing Cloud Run backend
+   before touching them. No rules or service accounts have been altered.
+4. Attach a dedicated bot service account with only verified necessary roles;
+   do not reuse the broadly privileged Compute default service account.
+
+References: [Google IAP TCP forwarding](https://cloud.google.com/iap/docs/using-tcp-forwarding)
+and [Google Cloud Free Tier](https://cloud.google.com/free/docs/free-cloud-features).
+Compute, public IP/NAT, disk, egress, storage, existing Cloud Run usage and
+logging must be priced together using the actual billing account and region.
+No substantiated monthly estimate or free-tier eligibility has been established.
+- Release metadata records no Linux validation, no full regression pass, and
+  zero benchmark games. The candidate still has documented UCI stop and draw
+  handling issues and targets unsupported .NET 6. These are production blockers,
+  not reasons to claim that the bot is ready.
+
+Before provisioning, propose an access model with restricted SSH (prefer IAP
+tunneling without a public SSH rule if supported by project policy), a dedicated
+least-privilege service account, protected runtime credentials, encrypted
+persistent records, pinned dependencies, and a tested rollback. Review existing
+network rules and their consumers before changing them; disabling a project-wide
+rule can affect future or non-VM workloads. Verify exact permissions and costs
+before enabling services or creating billable infrastructure.
+
+This section supersedes the older dual-live-bot plan below. Status: approved;
+local migration in progress. The user has
+retired both old VMs; their current state has not been independently verified.
+
+**Approved 2026-11-27:** local migration, verified private snapshot, existing
+branches, V7P3R play settings with two concurrent games and standard chess
+only, and identity "V7P3R Chess Engine - C0BR4 variant version 4.0."
+Read-only GCP inventory is permitted. Provisioning and deployment remain gated.
+Snapshot of 11 uncommitted Cobra files was verified at
+`C0BR4 Chess Engine/engine-freezes/migration-v4-20261127-201011`.
+Initial C# source, tests, and v18.3 reference archive have been copied with
+hash checks. Existing Python root source remains in place during migration so
+dependent scripts are not broken; its eventual archival is not yet complete.
+Windows Release build, quiescence, perft/deadline, and 7,832 reference
+evaluation parity cases passed after migration. .NET 6 is out of support.
+
+The Cobra repository was clean at commit
+`8241fd893f2af22fee47786d133d1343b4dea88a` when checked later on 2026-11-27.
+All 50 active C# source/project files are present here; the UCI and project
+metadata differences are the intended V7P3R identity changes. The historical
+[v3.4 deployment report](C0BR4_v3.4_DEPLOYMENT_REPORT.md) was also preserved:
+it records time forfeits and concurrent-game overload, relevant to the requested
+two-game configuration. Those observations require fresh validation on the new
+engine and VM. Historical Cobra binaries and other documents remain in the
+original local repository and were not migrated; retain it as an offline archive
+until their preservation and benchmark needs have been decided.
+
+### Agreed direction
+
+- Make this repository the sole active engine project; move the current Cobra
+  v4 working tree, including its uncommitted changes, into this repository.
+- Retain the Python V7P3R reference in a clearly labelled repository archive.
+  Keep history intact; do not rewrite it as part of this migration.
+- Use `v7p3r_bot` with one new VM in the existing V7P3R GCP project. The C#
+  engine remains a UCI subprocess of the Python lichess-bot application.
+- Use automated local PowerShell deployment, an external private token, and a
+  tested rollback. Complete existing release gates before starting the bot.
+- Archive the Cobra GitHub repository only after migration and user approval.
+
+### Current evidence and policy conflicts
+
+- Cobra is on `main` with uncommitted v4.0.2-dev changes. Preserve all modified
+  and untracked source/tests/docs before migrating. A prior source freeze
+  predates these changes and is not sufficient by itself.
+- Current V7P3R `src/` is Python; its local config names `v7p3r_uci.py`.
+  Cobra targets .NET 6, which is unsupported. Evaluate .NET 10 LTS and test
+  the target Linux architecture before packaging; do not silently change engine
+  behavior or imply a runtime upgrade is validated.
+- The local V7P3R bot config accepts standard bullet through classical, rated
+  and casual, with two concurrent games and automated matchmaking. Its outgoing
+  matchmaking lists Chess960 even though incoming variants list only standard.
+- The local Cobra config is standard/classical only, rated, one concurrent game,
+  and disables automatic matchmaking. Both set ponder off and 1500ms overhead.
+  These are local files, not proof of the last deployed configuration.
+- Their differences require a deliberate policy decision. In particular,
+  do not enable Chess960 merely because one configuration lists it: verify
+  engine and bot support first. Test concurrency against VM capacity.
+- The existing deployment script skips validation, has an obsolete local path,
+  and puts token-bearing config into its staging package. It is not approved
+  for use unchanged. Inspect both scripts and their call sites before replacing
+  or refactoring them.
+
+### .NET 10 evaluation
+
+- With SDK 10.0.301, an explicit `net10.0` restore and Windows Release build
+  succeeded without warnings. The resulting executable passed the UCI handshake,
+  start-position perft depth 3 (8,902 nodes), and the existing five-position
+  perft/deadline and board-restoration script.
+- An explicit Linux x64 restore followed by a self-contained Release-Linux
+  publish produced a binary (SHA-256
+  `82577a50930d9710a2544b6a2e330deecb3d8ee951a570b1363f8a5898ad743b`).
+  On 2026-11-28, that binary passed the UCI handshake and the five-position
+  perft, deadline, and board-restoration checks in a network-isolated Linux
+  amd64 Docker container using the locally available `tensorflow/tensorflow`
+  image (image ID `sha256:f325279f01a3e742a1285d8d736b7e600f72ccf8b55cc19ee0a90b8cbfce4c7a`).
+  This is not validation on the eventual VM or a complete release test.
+- The same binary failed to start in the local CUDA Ubuntu base image because
+  ICU was absent. Self-contained publishing does not eliminate all native OS
+  dependencies; verify ICU and other runtime dependencies on the target VM.
+  The project still targets .NET 6 by default; these were command-line
+  evaluations, not a runtime migration.
+- Evaluator parity, quiescence, full regression, and concurrency tests remain
+  to be run against the .NET 10 candidate. Search and deployment blockers and
+  all production gates remain in effect.
+
+### Proposed phases
+
+1. **Preserve and inventory.** Record both repository commits, hash and preserve
+   the complete Cobra uncommitted source/test/doc state, and check for secrets.
+   The existing source freeze is not an operational VM backup. Enumerate Python
+   reference dependencies and public-safe Cobra source, documentation and tests;
+   preserve existing history, LFS assets and local files. Do not copy binaries,
+   caches, credentials, private configs or game records into public Git.
+2. **Migrate locally.** Place the current active C# project in `src/`, move the
+   Python engine and needed reference dependencies into a labelled tracked
+   archive, and migrate relevant Cobra documentation and tests. Update path
+   references, build instructions, UCI identity, lineage, changelog, and the
+   authoritative deployment history without removing historical entries.
+   Keep the archived Python reference runnable for regression and rollback.
+   Decide namespaces and version identity before modifying code.
+3. **Validate locally.** Build supported Windows and Linux targets; run UCI
+   handshake, legal moves, existing evaluation parity, quiescence/perft/deadline
+   regressions and complete historical regression tests. Resolve identified
+   UCI stop, time-management and draw-handling blockers before live play.
+   Compare the Python reference and C# candidate using controlled paired
+   openings, reversed colors and time controls. Existing release gates require
+   100% regression success, at least 50 benchmark games, specified acceptance
+   criteria, time-control validation, and user validation. Record results
+   honestly; throughput alone is not a strength comparison.
+4. **Create an explicit release artifact.** Publish a self-contained Linux
+   binary for the selected VM architecture, with source commit, version, hashes,
+   dependency and build metadata. Test that exact artifact. Keep binaries and
+   generated packages out of ordinary Git and Git LFS unless explicitly chosen.
+5. **Harden local deployment.** Implement dry-run, staging, UCI/health checks,
+   backup, atomic activation and rollback; surface every failed/skipped test.
+   Never package or log tokens. Transfer the token separately through a secure
+   approved mechanism into a restricted runtime secret file; generate runtime
+   config privately, protect access, and preserve the previous secret on failed
+   deployment. Verify the bot client version supports the selected config.
+6. **Provision only after approval.** Inventory the correct GCP project,
+   billing, network, service account, storage, and remaining resources read-only.
+   Propose an e2-micro as the lowest-cost candidate to test, not a guarantee of
+   adequate performance. If latency, memory, or CPU are insufficient at the
+   approved concurrency, size up. Validate region/free-tier eligibility and
+   estimate VM, disk, IP, network, logging, backups, and remaining resource
+   costs with current pricing before requesting a budget and provisioning.
+   A free-tier allowance is conditional and is not a guarantee of zero cost.
+7. **Production and retirement.** After gates and explicit deployment approval,
+   provision the single VM, install/pin the supported lichess-bot runtime,
+   deploy the tested C# artifact, verify UCI and bot connectivity, and monitor
+   initial games. Preserve rollback artifacts, records, and Git histories.
+   Request separate explicit approval before archiving the Cobra GitHub repo or
+   deleting any GCP resources. Confirm the old bot account stays intact.
+
+### Security and operational invariants
+
+- Keep live OAuth tokens outside both repositories, release packages, logs, and
+  snapshots. Revocation/rotation is separate from changing the current tree:
+  Git history and previously published objects can retain exposed credentials.
+- Use the existing V7P3R token only if still valid and approved; never request
+  its value in chat. Cobra token rotation is unnecessary for a retired account
+  unless it remains active; revoke exposed credentials independently.
+- Do not assume remote state, SSH identity, pricing, project permissions, or
+  existing backups. Do not mutate cloud resources or make an account online
+  during preparation. Lichess-bot continues to require a Python runtime even
+  when the chess engine is C#.
+- Preserve the configured game records and include them in a separate,
+  user-approved backup policy. An engine binary rollback alone does not restore
+  credentials, bot configuration, games, or VM resources.
+
+### Decisions before implementation
+
+Approve this migration plan and the pre-change preservation procedure. Choose
+whether to preserve the dirty Cobra state as a reviewed commit or a verified
+private snapshot; the user previously preferred no new feature branches. Decide
+the initial bot policy where the two old configs conflict and approve the
+engine naming/version convention. Provisioning, spending, production deployment,
+and Cobra repository archival each require subsequent separate approval.
+
+---
+
 Status: staged plan approved; public-safe Cobra cleanup committed as dd67e04.
 Archived v18.3 reference and evaluation-first implementation approved 2026-11-06.
 The evaluation port is implemented; search alignment and release gates remain.

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="C0BR4_v4.0">
+      <HintPath>..\..\src\bin\Release\net6.0\win-x64\C0BR4_v4.0.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
