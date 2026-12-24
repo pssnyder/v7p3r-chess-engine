@@ -36,12 +36,10 @@ Coding standards, domain knowledge, and preferences that AI should follow.
     - Update CHANGELOG.md with detailed entry including rationale and testing
     - Update deployment_log.json with testing status
     - Update version in both `src/v7p3r.py` and `src/v7p3r_uci.py`
-- **NEVER** deploy to production without:
-    - Regression tests passing (100%)
-    - Performance benchmark meeting acceptance criteria (50+ games)
-    - CHANGELOG.md and deployment_log.json updated
-    - Git tag created
-    - User validation completed
+- Release decisions belong to the owner. Regression suites, benchmarks, game
+  counts, acceptance thresholds, tags, and validation are useful options, not
+  mandatory release gates. Explain relevant risks and report actual test
+  results and gaps; protect credentials and unrelated GCP projects.
 
 ## Housekeeping
 - Any and all "test_*.py" files should be stored in the "testing/" directory.

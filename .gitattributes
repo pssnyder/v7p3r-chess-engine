@@ -10,6 +10,10 @@
 *.yml linguist-language=YAML
 *.md linguist-documentation
 *.txt linguist-documentation
+scripts/start_lichess_bot.sh text eol=lf
+scripts/install_lichess_bot.sh text eol=lf
+testing/test_secret_startup.sh text eol=lf
+lichess/v7p3r-bot.service text eol=lf
 *.pgn linguist-documentation
 *.csv linguist-documentation
 *.json linguist-documentation

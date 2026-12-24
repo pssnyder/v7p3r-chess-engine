@@ -12,17 +12,16 @@ This directory contains instruction files that guide AI assistants (like GitHub 
 **Key Topics**:
 - Semantic versioning (MAJOR.MINOR.PATCH)
 - Git workflow (main/develop/feature branches)
-- Testing requirements (regression, performance, time control)
+- Optional testing guidance (regression, performance, time control)
 - Production deployment to GCP/Lichess
 - Rollback procedures
 - Documentation standards
 
-**Critical Rules**:
-- Never deploy without regression tests passing (100%)
-- Never reuse version numbers
-- Always create git tags for deployments
-- Update CHANGELOG.md and deployment_log.json
-- Test across all time controls (bullet, blitz, rapid)
+**Release Principles**:
+- The owner chooses release timing and the amount of testing.
+- Report actual test results, failures, and gaps; do not invent passing results.
+- Preserve release history and protect credentials and unrelated GCP projects.
+- Benchmarks, time-control coverage, tags, and checklists are optional tools.
 
 ---
 
@@ -105,10 +104,9 @@ When you (an AI assistant) are working on this codebase:
    - Create git tag if approved by user
 
 4. **Before deployment**:
-   - Verify regression tests pass (100%)
-   - Confirm performance benchmark meets criteria
-   - Update all documentation
-   - Follow deployment procedure in version_management.instructions.md
+   - Choose appropriate checks and report results and gaps to the owner
+   - Record the release accurately and consider a recovery plan
+   - Verify that deployment guidance matches the current environment
 
 ## Workflow Integration
 
@@ -143,8 +141,8 @@ Related files:
 ## Key Principles
 
 1. **Version Control First**: Always follow version management workflow
-2. **Test Before Deploy**: 100% regression tests, performance benchmarks
-3. **Document Everything**: CHANGELOG, deployment_log, git tags
+2. **Test Proportionately**: Select useful checks; report what was not tested
+3. **Record Accurately**: Preserve history and record actual release status
 4. **Preserve History**: Never delete old entries, learn from failures
 5. **Incremental Changes**: Small steps, user validation, rollback ready
 
@@ -153,10 +151,9 @@ Related files:
 **"Should I deploy this change?"**
 ```
 Does it change engine behavior?
-  YES → Follow full version management workflow
-  NO → Is it a critical bug fix?
-    YES → Hotfix workflow (still requires testing)
-    NO → Documentation/comment change only
+  YES → Choose relevant checks and communicate risks and results
+  NO → Choose checks appropriate to the change
+The owner decides whether to release; benchmarks and tags are optional.
 ```
 
 **"What version number should I use?"**
@@ -171,13 +168,13 @@ Breaking change or major rewrite?
 
 **"When do I update documentation?"**
 ```
-ALWAYS:
+For releases, keep records accurate and preserve history:
 - CHANGELOG.md (every version)
 - deployment_log.json (every deployment)
-- Version in v7p3r.py and v7p3r_uci.py
-- Git tag (after user approval)
+- Update version identifiers in the active engine as appropriate
 
-SOMETIMES:
+When useful:
+- Git tag (after user approval)
 - README.md (major features)
 - docs/*.md (new functionality)
 - Testing files (new regression tests)

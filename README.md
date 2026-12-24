@@ -2,17 +2,17 @@
 
 ## Current development status
 
-The C# **V7P3R Chess Engine - C0BR4 variant v4.0.2-dev** is being migrated
-into this repository. It is not production-ready or deployed. Build it on
-Windows with `dotnet build src\C0BR4ChessEngine.csproj -c Release`; see the
+The C# **V7P3R Chess Engine - C0BR4 variant v4.0.3-dev** is being migrated
+into this repository. It is not production-ready or deployed. Build it with
+the .NET 10 SDK on Windows using `dotnet build src\C0BR4ChessEngine.csproj -c Release`; see the
 [alignment notes](docs/C0BR4_V4_ALIGNMENT.md) and
 [migration plan](docs/ENGINE_CONSOLIDATION_PLAN.md) for tests and blockers.
 
 The Python v18.3 comparison reference is in
 [archive/v7p3r-v18.3](archive/v7p3r-v18.3/). Existing Python files in `src`
 remain temporarily for dependent tooling. The production statements below
-are **historical**: the user reports that the old bot VMs have been deleted.
-No new VM has been provisioned as part of this migration.
+are **historical**: the old bot VMs have been deleted. A new staging VM exists,
+but the bot and engine have not been deployed to it.
 
 **Production Version: V18.3.0** - Redeployed May 3, 2026 (rollback from v18.4)  
 A UCI-compatible chess engine achieving **50% score vs Stockfish 1%** through advanced search optimization and tactical excellence.

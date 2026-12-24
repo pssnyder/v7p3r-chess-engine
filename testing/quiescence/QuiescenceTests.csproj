@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="C0BR4_v4.0">
-      <HintPath>..\..\src\bin\Release\net6.0\win-x64\C0BR4_v4.0.dll</HintPath>
+      <HintPath>..\..\src\bin\Release\net10.0\win-x64\C0BR4_v4.0.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

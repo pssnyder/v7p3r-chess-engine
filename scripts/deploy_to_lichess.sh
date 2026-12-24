@@ -18,6 +18,9 @@
 
 set -e  # Exit on error
 
+echo "Legacy deployment is disabled: it packages credentials and skips release validation. Use the documented staging process until its replacement is complete." >&2
+exit 1
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'

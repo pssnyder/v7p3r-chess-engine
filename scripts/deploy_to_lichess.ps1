@@ -13,6 +13,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+throw "Legacy deployment is disabled: it packages credentials and skips release validation. Use the documented staging process until its replacement is complete."
+
 # Configuration
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ProjectRoot = Split-Path -Parent $ScriptDir

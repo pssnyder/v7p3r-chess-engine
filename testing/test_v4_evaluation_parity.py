@@ -99,7 +99,7 @@ def main():
             f"Engine exited with code {result.returncode}; "
             f"stderr: {result.stderr[-3000:]}; stdout tail: {result.stdout[-1000:]}"
         )
-    if "id name V7P3R Chess Engine - C0BR4 variant v4.0.2-dev" not in result.stdout or "readyok" not in result.stdout:
+    if "id name V7P3R Chess Engine - C0BR4 variant v4.0.3-dev" not in result.stdout or "readyok" not in result.stdout:
         raise AssertionError("UCI candidate identity/readiness check failed")
     actual = [
         tuple(map(int, match))

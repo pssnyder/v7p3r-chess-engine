@@ -1,0 +1,77 @@
+token: ""
+url: "https://lichess.org/"
+
+engine:
+  dir: "/opt/v7p3r/engine"
+  name: "C0BR4_v4.0"
+  protocol: "uci"
+  ponder: false
+  uci_options: {}
+  polyglot:
+    enabled: false
+  draw_or_resign:
+    resign_enabled: true
+    resign_score: -1000
+    resign_for_egtb_minus_two: true
+    resign_moves: 6
+    offer_draw_enabled: false
+    offer_draw_score: 20
+    offer_draw_for_egtb_zero: false
+    offer_draw_moves: 8
+    offer_draw_pieces: 8
+  online_moves:
+    chessdb_book:
+      enabled: false
+    lichess_cloud_analysis:
+      enabled: false
+    lichess_opening_explorer:
+      enabled: false
+    online_egtb:
+      enabled: false
+  lichess_bot_tbs:
+    syzygy:
+      enabled: false
+    gaviota:
+      enabled: false
+
+abort_time: 20
+rate_limiting_delay: 500
+move_overhead: 1500
+max_takebacks_accepted: 0
+quit_after_all_games_finish: false
+
+challenge:
+  concurrency: 2
+  sort_by: "first"
+  accept_bot: true
+  only_bot: false
+  bullet_requires_increment: true
+  min_increment: 2
+  max_increment: 180
+  min_base: 60
+  max_base: 1800
+  variants: ["standard"]
+  time_controls: ["bullet", "blitz", "rapid", "classical"]
+  modes: ["casual", "rated"]
+  recent_bot_challenge_age: 300
+  max_simultaneous_games_per_user: 1
+
+matchmaking:
+  allow_matchmaking: true
+  challenge_variant: "standard"
+  challenge_timeout: 30
+  challenge_initial_time: [60, 120, 180, 300, 600, 900, 1800]
+  challenge_increment: [2, 3, 5]
+  challenge_mode: "rated"
+  challenge_filter: "none"
+  opponent_rating_difference: 500
+  opponent_allow_tos_violation: false
+
+greeting:
+  hello: "Hello! Good luck and have fun!"
+  goodbye: "Good game, thanks for playing!"
+  hello_spectators: "Welcome! Thanks for watching."
+  goodbye_spectators: "Thanks for watching!"
+
+pgn_directory: "/var/lib/v7p3r/game_records"
+pgn_file_grouping: "opponent"

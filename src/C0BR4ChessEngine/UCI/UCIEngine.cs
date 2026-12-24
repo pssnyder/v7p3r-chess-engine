@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using C0BR4ChessEngine.Core;
 using C0BR4ChessEngine.Search;
 using C0BR4ChessEngine.Testing;
@@ -18,7 +19,9 @@ namespace C0BR4ChessEngine.UCI
         private Board board = new();
         private IChessBot bot = new TranspositionSearchBot(); // v0.6: Alpha-beta with move ordering, quiescence, and transposition table
         private bool isRunning = true;
-        private const string EngineVersion = "v4.0.2-dev";
+        private Task? searchTask;
+        private CancellationTokenSource? searchCancellation;
+        private const string EngineVersion = "v4.0.3-dev";
 
         public UCIEngine()
         {
@@ -36,6 +39,21 @@ namespace C0BR4ChessEngine.UCI
                 
                 ProcessCommand(input.Trim());
             }
+            StopSearch();
+        }
+
+        private void StopSearch()
+        {
+            searchCancellation?.Cancel();
+            WaitForSearch();
+        }
+
+        private void WaitForSearch()
+        {
+            searchTask?.GetAwaiter().GetResult();
+            searchTask = null;
+            searchCancellation?.Dispose();
+            searchCancellation = null;
         }
 
         private void ProcessCommand(string command)
@@ -43,7 +61,11 @@ namespace C0BR4ChessEngine.UCI
             string[] parts = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 0) return;
 
-            switch (parts[0].ToLower())
+            string operation = parts[0].ToLowerInvariant();
+            if (operation != "stop" && operation != "quit" && operation != "isready")
+                WaitForSearch();
+
+            switch (operation)
             {
                 case "uci":
                     HandleUCI();
@@ -58,12 +80,15 @@ namespace C0BR4ChessEngine.UCI
                     HandlePosition(parts);
                     break;
                 case "go":
-                    HandleGo(parts);
+                    searchCancellation = new CancellationTokenSource();
+                    var cancellationToken = searchCancellation.Token;
+                    searchTask = Task.Run(() => HandleGo(parts, cancellationToken));
                     break;
                 case "stop":
-                    // TODO: Implement search stopping
+                    StopSearch();
                     break;
                 case "quit":
+                    StopSearch();
                     isRunning = false;
                     break;
                 case "d":
@@ -163,7 +188,7 @@ namespace C0BR4ChessEngine.UCI
             }
         }
 
-        private void HandleGo(string[] parts)
+        private void HandleGo(string[] parts, CancellationToken cancellationToken)
         {
             // Parse time control parameters using TimeManager
             var timeControl = TimeManager.ParseTimeControl(parts);
@@ -243,7 +268,9 @@ namespace C0BR4ChessEngine.UCI
                 
                 // Fall back to engine search
                 var timeSpan = TimeSpan.FromMilliseconds(timeAllocation);
-                Move bestMove = bot.Think(board, timeSpan);
+                Move bestMove = bot is TranspositionSearchBot transpositionBot
+                    ? transpositionBot.Think(board, timeSpan, cancellationToken)
+                    : bot.Think(board, timeSpan);
                 
                 // Check if we got a valid move
                 if (bestMove.IsNull || !IsValidMove(bestMove))

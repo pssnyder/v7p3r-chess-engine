@@ -2,6 +2,213 @@
 
 ## Revised migration and bot plan (2026-11-27)
 
+### Functional regression revision proposal (2026-12-23)
+
+The product owner requests functional pre-deployment testing and post-play
+performance analysis. Before implementation, review a single regression
+entry point that runs existing UCI, perft/deadline, quiescence, evaluator
+parity, bot integration and secret-handling tests; add focused coverage for
+uncovered functional paths. It must report failures and unavailable checks
+explicitly and must not start live games or access a real token. Keep
+performance evidence and its methodology separate from functional results.
+
+The current mandatory production requirements still require the existing
+regression, performance, tag and user-validation gates. A new functional
+runner does not waive them. Security audit findings should be reviewed and
+remediation approved before changing VM configuration or restarting services.
+
+### Functional launch checks (2026-12-23)
+
+- The product owner requested a launch-and-learn approach and prioritizes
+  functional checks over predicting playing strength.
+- The staged VM service was loaded, inactive and disabled. Its engine hash
+  remained `54668384d890870760fbf4d04da9b3aa5e8ebaeff5f51a4d76205a46959112dc`.
+  The non-playing authentication check passed for `v7p3r_bot` with BOT status
+  and `bot:play`; no games were started.
+- Windows perft/deadline, UCI stop, quiescence, 7,832 evaluator parity cases,
+  the four authentication unit tests and the pinned bot wrapper's four-ply
+  integration check passed. These checks do not prove all functional paths.
+- The saved benchmark contains 60 completed games, 20 per control, with move
+  histories for 19. Independent CPL and blunder analysis and a complete
+  regression suite remain outstanding. The release tag is absent. The
+  repository's production gates have not been established as satisfied; the
+  staged service was not started.
+
+### Launch readiness and feedback (2026-12-13)
+
+- The user considers the 41 completed games sufficient for their initial
+  evaluation and wants a launch-and-learn approach. The repository's required
+  production gates nevertheless remain unmet: at least 50 benchmark games,
+  20 games per bullet, blitz and rapid control, all regression checks, CPL
+  below 150, at most 6 blunders/game, under 10% time forfeits, and at least
+  48% wins against the baseline. Do not equate 75.6% match score with win rate.
+- The 41-game record contains results and final positions but not move lists.
+  CPL and blunders cannot be reconstructed reliably from it. Future games
+  must retain PGNs and be analyzed by a pinned independent engine with a
+  documented analysis depth/time, score perspective, mate handling, blunder
+  threshold and per-move aggregation. Report missing analysis as missing.
+- The VM was checked on 2026-12-13: running, service loaded but disabled and
+  inactive, root disk 17 GB available. The installed engine SHA-256 is
+  `54668384d890870760fbf4d04da9b3aa5e8ebaeff5f51a4d76205a46959112dc`.
+  Two simultaneous one-second UCI searches each returned a best move. This is
+  a smoke check, not two-game time-control, memory or forfeit validation.
+- A further offline VM probe started two engine processes concurrently for one
+  Kiwipete position at each requested starting clock. Both returned legal moves:
+  bullet 1+2 in 2.70/2.71 seconds, blitz 5+4 in 8.67/8.67 seconds, and rapid
+  15+10 in 24.52/24.52 seconds (including process startup). This is one move per
+  process, not complete games, resource profiling, or evidence that two real
+  concurrent games meet their clocks throughout.
+- Before activation: verify current authentication without exposing the token,
+  complete the required tests and independent game analysis, verify the tested
+  artifact, record rollback/stop steps, create the release tag after approval,
+  and complete user validation. The current installer is first-install only,
+  not a tested automated upgrade or rollback.
+- After approved activation: verify account connectivity and first five games,
+  inspect service health and errors, time usage and time forfeits, disk and
+  memory, and costs. Preserve game PGNs privately. Compare win/draw/loss,
+  time-control and color slices, CPL and blunders against the baseline with
+  sample sizes and uncertainty; review daily initially and over the intended
+  month. Stop matchmaking/service and investigate critical errors, repeated
+  forfeits, invalid moves or resource exhaustion; retain logs and PGNs.
+  Do not advertise missing observations as passing results.
+
+### Secret Manager status (2026-11-29)
+
+- The C# candidate is now `4.0.3-dev`. Its default transposition search handles
+  UCI stop cooperatively; Windows quiescence, perft/deadline and interactive
+  readiness/stop/position checks passed. All 7,832 evaluator parity cases
+  passed against the pinned Python reference. The Linux x64 build passed a Docker UCI
+  and perft smoke test (SHA-256
+  `54668384d890870760fbf4d04da9b3aa5e8ebaeff5f51a4d76205a46959112dc`).
+  Legacy alternative search bots do not yet support cancellation, and
+  individual operations can still overrun.
+- The user set up Secret Manager. Read-only checks confirm that its API is
+  enabled, `lichess-bot-token` has an enabled version, and the dedicated VM
+  service account has a secret-level `roles/secretmanager.secretAccessor`
+  binding. The secret payload and token validity were not checked.
+- The staging VM reports `RUNNING`. `scripts/start_lichess_bot.sh` retrieves
+  the secret at startup and supplies `LICHESS_BOT_TOKEN` to lichess-bot without
+  writing a token-bearing config. Its fake-secret success, invalid-token and
+  retrieval-failure tests pass in an isolated Linux container. No real secret
+  was accessed, and the wrapper is not installed or validated on the VM.
+- Upstream lichess-bot commit `a31b965a8eda79f3a8ec76b49ef9349fbf6c63bd`
+  identifies itself as version 2026.11.22.1 and requires Python 3.11. Its config
+  loader supports `LICHESS_BOT_TOKEN` and redacts the token from its config
+  logging; the entry point supports `--config`. This is a candidate pin, not
+  yet an installed or fully tested client. The token exists in the bot process
+  environment and may be inherited by child processes, so the bot must run as
+  a dedicated unprivileged user with restricted process and filesystem access.
+- Bot installation, service configuration, authentication and live testing
+  remain outstanding. A token-free C# bot config and a systemd unit are staged
+  locally but are not installed; the unit needs real systemd validation. The
+  candidate config keeps standard chess, two games and the prior time controls.
+  The pinned client's config loader accepted it with a fake environment token
+  and mocked engine path on Windows; that is not a VM or full-client test.
+  Local Syzygy is disabled because no tables have been provisioned; restoring
+  that optional feature requires table files and validation. Upstream interprets
+  `matchmaking.challenge_timeout` as minutes, despite the old config's seconds
+  comment; the candidate preserves the old numeric value pending policy review.
+  The existing deployment script remains unsafe and must not be used.
+- The engine and quiescence harness now target .NET 10. A Windows Release
+  build, quiescence regression and five-position perft/deadline test passed.
+  The published Linux x64 artifact passed Docker UCI and start-position perft
+  depth 4; SHA-256
+  `cb09a89b55119327eb28542b2d67ff181baa533b542144ed6ee036a1ee7705ca`.
+  Full Linux artifact validation remains outstanding.
+- The documented release commands `testing/regression_suite.py` and
+  `testing/performance_benchmark.py` are absent. Equivalent release-gate
+  coverage and the required benchmark games have not yet been established.
+
+### Secure deployment implementation proposal (2026-11-28)
+
+Status: approved for preparation and testing on 2026-11-28. The user reported
+that a newly issued bot-play token is in the external file and declined a new
+engine freeze. This extends the agreed deployment phase; it does not waive
+production release gates.
+
+1. Replace the legacy PowerShell entry point's unsafe packaging behavior.
+   Validate inputs and provide a dry run that does not read or transfer the
+   token, change the VM, or claim tests have passed. Publish the tested Linux
+   engine separately from credentials and record its hash and provenance.
+2. Pin and verify a compatible lichess-bot release and its configuration. Use
+   a dedicated unprivileged Linux bot user, a private runtime configuration
+   with restrictive permissions, and a service that is installed disabled
+   until release approval. Preserve standard-only play and the approved
+   settings, subject to two-game capacity testing.
+3. Read the external token only when explicitly deploying credentials. Validate
+   the expected input format without printing it; transfer separately through
+   IAP to a restricted staging location. Avoid command-line secrets, logs,
+   archives, Git, and token-bearing diagnostic output. Atomically install the
+   private runtime configuration, retain a protected previous version where one
+   exists, and report failures without exposing secret contents.
+4. Test using disposable fake credentials and isolated local fixtures first,
+   including malformed input, permissions, failed transfer and rollback. Validate
+   UCI and service configuration on the VM without starting live games. A
+   separate authenticated check must report only status and expected account
+   identity, never credentials or response headers. Investigate the observed
+   unauthenticated HTTP 403 rather than assuming it was caused by the token.
+5. Start the bot only after search, Linux, time-control, concurrency, regression,
+   benchmark and user-validation gates pass and the user approves production
+   activation. Record actual outcomes and rollback instructions.
+
+No new branch was previously requested; existing Git history and the private
+Cobra snapshot remain available. Ask whether an engine freeze is desired before
+implementation; a source snapshot is not a VM or game-record backup.
+
+### Staging VM status (2026-11-28)
+
+- With user approval, created `v7p3r-bot-vm` in `us-central1-a` in
+  `v7p3r-lichess-bot`: Debian 12, e2-micro, 20 GB standard persistent boot
+  disk, ephemeral external IPv4, and Secure Boot, vTPM and integrity monitoring.
+  The VM is running and incurs charges; the total monthly cost remains unknown.
+- Enabled the IAP API and created dedicated service account `v7p3r-bot-vm`
+  with no project roles assigned as part of this setup. The VM has the
+  `cloud-platform` OAuth scope; IAM and inherited policies still determine its
+  effective access. Instance metadata enables OS Login and blocks project SSH
+  keys. An initially malformed metadata value was corrected and verified.
+- Created VM-tagged ingress rules: allow IAP TCP 22 from `35.235.240.0/20`
+  at priority 800; deny all IPv4 ingress at priority 900. Effective firewall
+  output shows these ahead of the existing default rules. Existing shared rules
+  and Cloud Run were not changed. The VM has no configured external IPv6.
+- IAP SSH returned the VM hostname, the root filesystem reports 20 GB, and
+  ICU 72 is installed. An outbound HTTPS request to `https://lichess.org/`
+  reached a server but returned HTTP 403; bot connectivity is **not verified**
+  and that response must be investigated without exposing the token.
+- A subsequent unauthenticated request to `/api/account` returned HTTP 401,
+  confirming HTTPS access to that API endpoint but not token validity or bot
+  authentication. The earlier 403 cannot be attributed to an expired token.
+- No engine, lichess-bot, or token was deployed and no live games were started.
+  Search correctness, runtime migration, deployment automation, concurrency,
+  release gates and cost validation remain outstanding.
+
+### Provisioning preparation (2026-11-28)
+
+- The user requested a VM in `v7p3r-lichess-bot`. A fresh instance listing
+  returned no instances. The local gcloud default project is different, so all
+  project operations must explicitly specify `v7p3r-lichess-bot`.
+- `e2-micro` is available in `us-central1-a` with 2 shared vCPUs and 1 GiB
+  RAM. Suitability for two simultaneous games remains untested.
+- Default-network ingress includes unrestricted SSH and RDP rules. A targeted
+  IAP allow alone does not override them. An alternative to disabling shared
+  rules is a bot-tagged deny for public ingress at a lower priority number than
+  existing allows, with a higher-precedence bot-tagged allow for IAP SSH.
+  Effective hierarchical and VPC firewall policy still needs verification.
+- Egress design, exact costs and free-tier eligibility need confirmation before
+  creating billable resources. The current request to provision a VM does not
+  waive the release gates for bringing the bot online.
+- The user selected `e2-micro` and an external IP for outbound access. Google
+  lists in-use standard VM external IPv4 at $0.005/hour: approximately
+  $3.60-$3.72 for 30-31 days, before any eligible free allowance. An eligible
+  `us-central1` e2-micro and up to 30 GB-months of standard persistent disk
+  may be covered by shared free-tier allowances. Actual billing-account usage,
+  egress, logs, storage, other workloads, and effective pricing remain unknown;
+  this is not a complete monthly estimate or a $10 guarantee. Sources:
+  [external IP pricing](https://cloud.google.com/vpc/network-pricing#ipaddress)
+  and [free-tier limits](https://cloud.google.com/free/docs/free-cloud-features).
+- The `default` subnet exists in `us-central1`. No enabled IAP API or
+  project-level OS Login value was returned by the checks; effective policies
+  and the operator's required access remain to be verified.
+
 ### Read-only project inventory (2026-11-28)
 
 - User selected IAP SSH, requested review before project-wide firewall changes,
@@ -58,7 +265,7 @@ logging must be priced together using the actual billing account and region.
 No substantiated monthly estimate or free-tier eligibility has been established.
 - Release metadata records no Linux validation, no full regression pass, and
   zero benchmark games. The candidate still has documented UCI stop and draw
-  handling issues and targets unsupported .NET 6. These are production blockers,
+  handling issues and previously targeted unsupported .NET 6. These are production blockers,
   not reasons to claim that the bot is ready.
 
 Before provisioning, propose an access model with restricted SSH (prefer IAP
@@ -148,8 +355,8 @@ until their preservation and benchmark needs have been decided.
 - The same binary failed to start in the local CUDA Ubuntu base image because
   ICU was absent. Self-contained publishing does not eliminate all native OS
   dependencies; verify ICU and other runtime dependencies on the target VM.
-  The project still targets .NET 6 by default; these were command-line
-  evaluations, not a runtime migration.
+  At the time, the project still targeted .NET 6; the later migration is
+  recorded in the Secret Manager status section above.
 - Evaluator parity, quiescence, full regression, and concurrency tests remain
   to be run against the .NET 10 candidate. Search and deployment blockers and
   all production gates remain in effect.

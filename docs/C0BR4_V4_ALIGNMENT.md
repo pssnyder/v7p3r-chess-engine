@@ -43,7 +43,7 @@ Python interpreter (python-chess is an existing requirement):
 
 ```powershell
 python testing\test_v4_evaluation_parity.py `
-  --engine src\bin\Release\net6.0\win-x64\C0BR4_v4.0.exe `
+  --engine src\bin\Release\net10.0\win-x64\C0BR4_v4.0.exe `
   --reference "archive\v7p3r-v18.3\src"
 ```
 
@@ -63,7 +63,8 @@ not move legality. Pawns on promotion/back ranks are excluded.
 - The reference evaluation cache omits fullmove number although strategic
   evaluation depends on it. The C# port intentionally evaluates current phase
   directly; it does not reproduce that cache defect.
-- Existing .NET 6 target is out of support; runtime modernization is separate.
+- The engine now targets .NET 10; complete Linux and release validation remains
+  necessary for the new target.
 - No production deployment, strength claim, or live comparison is approved by
   an evaluation parity result alone.
 
@@ -81,7 +82,8 @@ depth-2 search passed. These checks do not establish search parity or strength.
 
 Recursive deadline checks now abort incomplete iterations and preserve the last
 completed result. Every search make/unmake pair restores the board in `finally`,
-including quiescence. This does not yet implement asynchronous UCI `stop`.
+including quiescence. In v4.0.3-dev the default search also supports cooperative
+UCI `stop`; alternate legacy search bots do not yet support cancellation.
 Fixed `movetime` budgets now take precedence even with `depth`, and are not
 increased by material multipliers. Full time-control alignment remains pending.
 Deadline checks cannot preempt a single expensive
@@ -103,15 +105,15 @@ evaluation; mate-distance scoring, repetition and move-order parity remain open.
 After building the engine, run
 `dotnet run --project testing\quiescence\QuiescenceTests.csproj -c Release`
 to check terminal positions, check evasions, tactical selection and restoration.
-This test harness targets .NET 10; it does not change the engine's .NET 6 target.
+The test harness and engine both target .NET 10.
 
 ## Workflow review and preliminary measurements (2026-11-27)
 
 Release blockers and investigation priorities:
 
-- The synchronous UCI command loop cannot read `stop` during a search. Search
-  deadlines are checked recursively, but move ordering itself tests checks for
-  each move without a deadline check. A long individual operation can overrun.
+- The default search now responds to UCI `stop`, but cancellation and deadlines
+  cannot interrupt a single operation. Move ordering tests checks for each move
+  without a deadline check, so a long individual operation can still overrun.
 - At the quiescence depth limit a checked nonterminal position receives a
   static evaluation without an evasion; this remains a horizon defect.
 - Board draw handling does not include repetition or insufficient material.
@@ -127,10 +129,12 @@ Release blockers and investigation priorities:
 - A 1ms requested budget produces a 1ms search budget. Setup and move generation
   can still exceed that, and the engine may return its fallback move.
 
-The expanded perft regression tests startpos (depth 4: 197281), Kiwipete
-(depth 3: 97862), the rook/pawn endgame (depth 4: 43238), a castling/promotion
+The expanded perft regression tests startpos (depth 5: 4865609), Kiwipete
+(depth 4: 4085603), the rook/pawn endgame (depth 4: 43238), a castling/promotion
 position (depth 3: 9467), and a promotion/tactical position (depth 3: 62379).
-These counts do not prove complete move-generation correctness.
+On 2026-12-14, these baselines and the deadline, board-restoration and UCI stop
+checks passed on the Windows v4.0.3-dev candidate. These counts do not prove
+complete move-generation correctness or validate the deployed Linux binary.
 
 Exploratory fixed-depth search, three fresh processes per engine, same machine
 and FEN `8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1`, depth 3:

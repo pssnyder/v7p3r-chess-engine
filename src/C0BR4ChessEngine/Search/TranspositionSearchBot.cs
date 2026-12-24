@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using C0BR4ChessEngine.Core;
 using C0BR4ChessEngine.Evaluation;
 
@@ -20,16 +21,23 @@ namespace C0BR4ChessEngine.Search
         private List<Move> currentPV = new(); // Principal variation line
         private System.Diagnostics.Stopwatch searchClock = new();
         private TimeSpan searchLimit;
+        private CancellationToken cancellationToken;
         private sealed class SearchTimeoutException : Exception { }
 
         private void CheckDeadline()
         {
-            if (searchClock.Elapsed >= searchLimit)
+            if (cancellationToken.IsCancellationRequested || searchClock.Elapsed >= searchLimit)
                 throw new SearchTimeoutException();
         }
 
         public Move Think(Board board, TimeSpan timeLimit)
         {
+            return Think(board, timeLimit, CancellationToken.None);
+        }
+
+        public Move Think(Board board, TimeSpan timeLimit, CancellationToken cancellationToken)
+        {
+            this.cancellationToken = cancellationToken;
             nodesSearched = 0;
             quiescenceNodes = 0;
             currentPV.Clear();
@@ -54,7 +62,7 @@ namespace C0BR4ChessEngine.Search
             for (int depth = 1; depth <= targetDepth; depth++)
             {
                 // Check time before starting new depth iteration
-                if (stopwatch.Elapsed >= timeLimit)
+                if (cancellationToken.IsCancellationRequested || stopwatch.Elapsed >= timeLimit)
                 {
                     Console.WriteLine($"info string Time limit reached at depth {depth}, using depth {lastCompletedDepth} result");
                     break;

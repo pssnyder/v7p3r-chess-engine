@@ -1,0 +1,26 @@
+[Unit]
+Description=V7P3R Lichess bot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=v7p3r
+Group=v7p3r
+StateDirectory=v7p3r
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/v7p3r
+Environment=CLOUDSDK_CONFIG=/var/lib/v7p3r/gcloud
+Environment=CLOUDSDK_CORE_DISABLE_FILE_LOGGING=true
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/bin/bash /opt/v7p3r/start_lichess_bot.sh /opt/v7p3r/lichess-bot /etc/v7p3r/config.yml /var/lib/v7p3r
+Restart=on-failure
+RestartSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
