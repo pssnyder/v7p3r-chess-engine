@@ -4,8 +4,8 @@ This directory contains instruction files that guide AI assistants (like GitHub 
 
 ## Instruction Files
 
-### 1. version_management.instructions.md
-**Purpose**: Define version management, testing, and deployment workflow  
+### 1. idea_implementation_guardrails.instructions.md
+**Purpose**: Define change preparation and active C# version workflow
 **Applies To**: All files (`**`)  
 **Use When**: Creating versions, deploying, or managing releases
 
@@ -33,12 +33,12 @@ This directory contains instruction files that guide AI assistants (like GitHub 
 **Key Topics**:
 - Preserving version lineage documentation
 - Maintaining CHANGELOG.md history
-- Consulting deployment_log.json before changes
+- Consulting active changelog/deployment history before changes
 - Understanding known failure patterns
 
 **Critical Rules**:
 - Never delete CHANGELOG.md entries
-- Check deployment_log.json for rollback history
+- Check tracked deployment history and docs for rollback context
 - Preserve features unless explicitly instructed to remove
 - Document WHY changes were made, not just WHAT
 

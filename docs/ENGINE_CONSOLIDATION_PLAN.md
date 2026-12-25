@@ -1,5 +1,85 @@
 # Engine consolidation and controlled comparison
 
+## Owner-directed live iteration and deployment correction (2026-12-24)
+
+The Python engine's learning goals are complete. The current goal is to run
+the C# replacement and learn how infrastructure, configuration, runtime and
+operational code affect performance and cost without changing the engine's
+underlying intelligence or established personality. A higher Elo ceiling is
+not the objective. Preserve search and evaluation during operational tuning.
+
+Prefer small, reversible changes and live games over prolonged speculative
+pre-checks. Chess losses and imperfect experiments are acceptable learning
+outcomes. Protect credentials, basic VM security and unrelated GCP projects;
+low chess risk does not waive those boundaries. Measure always-on reliability,
+resource use and actual costs, and record findings without claiming unmeasured
+parity. The owner decides release readiness. Earlier statements in this
+document making benchmark counts, ratings, tags or regression thresholds
+mandatory gates are historical and superseded by this direction.
+
+### Discovery and immediate correction plan
+
+- The live service is online but rejects bot challenges because `accept_bot`
+  is false. Its missing `challenge.modes` list also raises a TypeError.
+  A green service status and successful authentication did not establish play.
+- The December 24 activation incorrectly deployed Python v18.6.3. Those games
+  would not measure the C# conversion. The preserved C# binary exists at
+  `/opt/v7p3r/engine.backup.c0br4/C0BR4_v4.0`, with SHA256
+  `54668384d890870760fbf4d04da9b3aa5e8ebaeff5f51a4d76205a46959112dc`,
+  matching the previously documented Linux candidate.
+- Recover historical challenge settings from Git and compare with the existing
+  token-free C# configuration. Restore the C# executable, not a Python wrapper;
+  do not change engine algorithms or represent evaluation parity as strength
+  parity. Keep the Python lichess-bot client: the client language is independent
+  of the UCI engine language.
+- Preserve protected runtime configuration and the previous engine before the
+  switch. Confirm the owner's branch/rollback/freeze preference. Validate the
+  actual Linux executable and challenge acceptance using the installed client.
+- Restore the intended bullet-through-classical spread, opponent policy and
+  game PGN recording. Verify service health, an accepted challenge and actual
+  moves; report any remaining observation gaps explicitly.
+- Keep changes within the dedicated bot VM/project. Do not expand IAM, resize
+  the VM or modify shared infrastructure as part of this correction.
+
+### Correction executed and observed
+
+The owner approved the current branch, protected live config/service copies,
+no new commit or full freeze, and restoration of the existing C# candidate
+policy including automatic standard rated matchmaking.
+
+At 15:40 UTC the documented C# Linux executable was restored with the
+token-free candidate configuration and original restricted systemd unit.
+Secret Manager authentication, UCI readiness, perft depth 3 (8,902 nodes),
+four legal plies through the pinned client and ten challenge-policy cases
+passed. The service is enabled and had zero restarts during observation.
+No engine source or algorithm was modified.
+
+At 15:56 UTC the client accepted an incoming rated 3+2 challenge from
+Flower-Queen: [game bvGf4TcQ](https://lichess.org/bvGf4TcQ). A single manual
+rated standard 5+3 verification challenge also started:
+[game lL22DaHj](https://lichess.org/lL22DaHj) against chengine_rookery.
+Two live processes executed `/opt/v7p3r/engine/C0BR4_v4.0`, and public PGNs
+confirmed actual moves in both games. The temporary challenge helper's
+response parser failed after the successful API request; no duplicate request
+was made, and the game was independently verified in service logs and PGN.
+
+The working Python configuration is Git-ignored, so Git provided the
+historical upstream template, not the private deployed policy. The preserved
+working file and existing C# candidate agree on incoming clock limits, modes
+and opponents. The installed client's 30-minute idle matchmaking interval is
+preserved; old comments describing seconds are incorrect.
+
+These observations establish live C# play, not equal strength or improved
+cost. At two active games, service memory was approximately 437 MiB; this is
+one observation, not a peak or a concurrency benchmark. The Flower-Queen game
+completed at approximately 15:59 UTC, a normal 0-1 result by resignation,
+not an abandoned game or time forfeit. Its local opponent-grouped PGN was
+verified (2,696 bytes), establishing the completed-game collection path.
+The second game continued and another incoming blitz challenge was accepted.
+Longer-run reliability and comparative performance still require observation. The
+[operations guide](../lichess/DEPLOYMENT_GUIDE.md) records the deployment,
+rollback/stop procedure and evidence to collect next.
+
 ## Revised migration and bot plan (2026-11-27)
 
 ### Functional regression revision proposal (2026-12-23)
@@ -448,9 +528,9 @@ as the behavioral reference. The deployment changelog records a 110-day first
 run, a 1722 peak, and 1661 stable rating. These are historical observations,
 not proof that it beats every later version in a controlled match.
 
-Recover the reference from commit
-`98706258b8bd093b144f11d286df8b9d31d9df7d`, directory
-`lichess/engines/V7P3R_v18.3_20251229/src/`.
+Recover the reference from `archive/v7p3r-v18.3/src/`. This snapshot was
+copied from commit `98706258b8bd093b144f11d286df8b9d31d9df7d`, historical
+directory `lichess/engines/V7P3R_v18.3_20251229/src/`.
 Do NOT use that commit's root `src/`: its engine header and UCI identity still
 say v18.2. The archived engine and UCI Git blobs match the local archive;
 the fast evaluator also matches the commit's root evaluator.

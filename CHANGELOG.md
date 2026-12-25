@@ -4,6 +4,54 @@ Historical V7P3R bot deployment records remain in
 [lichess/CHANGELOG.md](lichess/CHANGELOG.md). Migrated Cobra development
 history is retained in [docs/C0BR4_CHANGELOG.md](docs/C0BR4_CHANGELOG.md).
 
+## Repository housekeeping - 2026-12-24
+
+- Archived the final Python v18.6.3 source outside primary `src/`, made the
+  immutable v18.3 reference a tracked source snapshot, and moved v19-era
+  experiments plus obsolete Python/Docker deployment scripts to a labeled
+  historical area. Primary `src/` and `testing/` now focus on the C# engine and
+  current bot/security checks.
+- Removed duplicate historical deployment packages and executables from the
+  active `lichess/engines/` checkout. Git history and the external repository
+  ZIP remain the rollback record; no remote history was rewritten.
+- Tightened ignore rules for build outputs, databases, models, native binaries
+  and package archives. Existing Git LFS pointers are now limited to three
+  small historical documents; old large LFS objects remain in published
+  history until a separately approved history-rewrite operation.
+- Verified the cleaned C# baseline: Release build, perft/deadline,
+  quiescence, 7,832 evaluation parity cases, benchmark-resume and secret
+  handling checks passed.
+- Documented long-horizon Git maintenance in
+  `docs/REPOSITORY_HOUSEKEEPING_PLAN.md`: ordinary `git gc` is safe only after
+  integrity and backup checks, while filter-repo/LFS migration is a coordinated
+  history rewrite and was intentionally deferred.
+
+## Live deployment correction - 2026-12-24
+
+- Restored the previously tested Linux C# C0BR4 variant v4.0.3-dev artifact
+  after the initial activation mistakenly deployed Python v18.6.3. No engine
+  source, version, search or evaluation behavior was changed.
+- Restored the existing token-free C# bot configuration: humans and bots,
+  rated/casual standard chess, historical bullet-through-classical clock
+  limits, two games with one per opponent, automatic rated standard
+  matchmaking and completed-game PGN recording.
+- Overnight no-play evidence was explicit bot rejection (`accept_bot: false`)
+  and a missing modes list causing challenge validation errors. Authentication
+  and an active service had been incorrectly treated as sufficient validation.
+- Restored Secret Manager startup and the existing restricted systemd unit;
+  retained root-only rollback configuration/service copies. No IAM expansion,
+  VM resize or shared cloud infrastructure changes were made.
+- Linux checks passed: artifact hash matched the documented candidate, UCI
+  readiness, startpos perft depth 3 (8,902 nodes), four legal client-mediated
+  plies, ten challenge acceptance/rejection cases, and expected BOT account
+  authentication. Two real games started with C# processes and actual moves;
+  the incoming 3+2 Flower-Queen game completed by resignation (0-1) and its local
+  PGN was verified. The enabled service had zero restarts during observation.
+  No strength parity or cost improvement is claimed.
+- Documented the owner's shift to rapid, reversible live learning about
+  infrastructure, reliability and cost while preserving engine intelligence.
+  Chess risk is acceptable; credentials and unrelated GCP projects stay protected.
+
 ## Unreleased - Release guidance
 
 - Made tournament sizes, performance thresholds, release tests, and tags

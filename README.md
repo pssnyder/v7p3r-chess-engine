@@ -2,17 +2,32 @@
 
 ## Current development status
 
-The C# **V7P3R Chess Engine - C0BR4 variant v4.0.3-dev** is being migrated
-into this repository. It is not production-ready or deployed. Build it with
+The C# **V7P3R Chess Engine - C0BR4 variant v4.0.3-dev** was activated on
+`v7p3r-bot-vm` on December 24, 2026. It replaces the Python v18.6.3 artifact
+incorrectly selected during the initial activation. The bot accepts standard
+rated/casual challenges from humans and bots, with the historical
+bullet-through-classical clock limits. Build the engine with
 the .NET 10 SDK on Windows using `dotnet build src\C0BR4ChessEngine.csproj -c Release`; see the
 [alignment notes](docs/C0BR4_V4_ALIGNMENT.md) and
-[migration plan](docs/ENGINE_CONSOLIDATION_PLAN.md) for tests and blockers.
+[migration plan](docs/ENGINE_CONSOLIDATION_PLAN.md) for evidence and known gaps.
 
-The Python v18.3 comparison reference is in
-[archive/v7p3r-v18.3](archive/v7p3r-v18.3/). Existing Python files in `src`
-remain temporarily for dependent tooling. The production statements below
-are **historical**: the old bot VMs have been deleted. A new staging VM exists,
-but the bot and engine have not been deployed to it.
+The current goal is **rapid live iteration on infrastructure, configuration,
+reliability and cost without disturbing engine intelligence**, not a higher
+Elo ceiling. The Python engine achieved its learning goals; live C# results
+now test the conversion and its operational environment. Small reversible
+experiments and chess losses are acceptable. Credentials, VM security and
+unrelated GCP projects remain protected. Functional checks and measurements
+inform owner-directed releases rather than becoming speculative release gates.
+See the [current operations guide](lichess/DEPLOYMENT_GUIDE.md).
+
+The Python v18.3 behavioral reference is in
+[archive/v7p3r-v18.3](archive/v7p3r-v18.3/), and the final Python
+implementation is preserved in
+[archive/v7p3r-v18.6.3](archive/v7p3r-v18.6.3/).
+The primary `src/` directory now contains the C# product and its C#-specific
+diagnostics. The production statements below
+are **historical** and describe earlier Python deployments, not the current
+C# engine or measured conversion parity.
 
 **Production Version: V18.3.0** - Redeployed May 3, 2026 (rollback from v18.4)  
 A UCI-compatible chess engine achieving **50% score vs Stockfish 1%** through advanced search optimization and tactical excellence.
@@ -312,7 +327,7 @@ v7p3r-chess-engine/
 ### Quick Deployment
 ```bash
 # Upload new engine version (5 minutes)
-cd lichess/engines/V7P3R_v17.2.0
+cd archive/v7p3r-v18.6.3
 tar -czf ../v17.2.0-src.tar.gz src/
 gcloud compute scp ../v17.2.0-src.tar.gz v7p3r-production-bot:/home/patss/ --zone=us-central1-a
 
