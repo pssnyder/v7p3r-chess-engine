@@ -34,9 +34,13 @@ v7p3r_nn_models/*
 v7p3r_ga_models/*
 v7p3r_rl_models/*
 venv/*
+.venv/
+.vs/
+artifacts/
+TestResults/
+.test-results/
 .history/*
 analysis_results/*
-archive/*
 development/*
 analytics/*
 
@@ -51,6 +55,8 @@ lichess/engines/*
 
 # Keep the repo clean while preserving local versioned engine archives elsewhere
 **/*.zip
+**/*.zipx
+**/*.rar
 **/*.tar
 **/*.tar.gz
 **/*.tgz
@@ -68,18 +74,43 @@ private_*/
 *.pgn
 #*.csv
 *.jsonl
-#*.db
-#*.db-*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
 *.db-shm
 *.db-wal
 *.db-journal
-#*.sqlite
+*.epd
+*.csv.gz
 
-# Model files
-#*.pt
-#*.pth
-#*.ckpt
-#*.h5
+# Chess/model data and native binaries belong in external artifact storage,
+# not normal Git history.
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.h5
+*.pb
+*.nnue
+*.exe
+*.dll
+*.pdb
+*.lib
+*.so
+*.dylib
+
+# Keep intentional source archives tracked; ignore generated contents inside.
+archive/**/__pycache__/
+archive/**/bin/
+archive/**/obj/
+archive/**/*.zip
+archive/**/*.tar
+archive/**/*.tar.gz
+archive/**/*.tgz
+archive/**/*.7z
 
 # Python specific
 __pycache__/

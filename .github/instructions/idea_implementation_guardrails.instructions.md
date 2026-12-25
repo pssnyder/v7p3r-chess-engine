@@ -29,13 +29,14 @@ Coding standards, domain knowledge, and preferences that AI should follow.
     - obtain user feedback on the prep documentation, version control procedure, backup procedure, and any clarifying questions before proceeding with implementation.
 
 ## Version Management Workflow
-- **ALWAYS** follow version management instructions in `.github/instructions/version_management.instructions.md`
-- **BEFORE** any implementation, check current version in `src/v7p3r.py` and `deployment_log.json`
+- **BEFORE** any engine implementation, check the active C# version in
+  `src/C0BR4ChessEngine.csproj` and `src/C0BR4ChessEngine/UCI/UCIEngine.cs`.
 - **AFTER** any implementation that changes engine behavior:
     - Update version number following semantic versioning guidelines
     - Update CHANGELOG.md with detailed entry including rationale and testing
-    - Update deployment_log.json with testing status
-    - Update version in both `src/v7p3r.py` and `src/v7p3r_uci.py`
+    - Update active C# project and UCI version metadata together
+    - Update deployment history when it exists; do not invent a missing log
+- Never modify archived Python source to change the C# engine's version.
 - Release decisions belong to the owner. Regression suites, benchmarks, game
   counts, acceptance thresholds, tags, and validation are useful options, not
   mandatory release gates. Explain relevant risks and report actual test

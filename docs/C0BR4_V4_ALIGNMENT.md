@@ -11,8 +11,9 @@ These historical ratings do not prove superiority in a controlled match.
 The later deployment also suffered time forfeits; preserve its heuristics,
 not its operational defects.
 
-Use commit `98706258b8bd093b144f11d286df8b9d31d9df7d` in the V7P3R repository,
-directory `lichess/engines/V7P3R_v18.3_20251229/src/`.
+Use the tracked source snapshot at `archive/v7p3r-v18.3/src/`. It was copied
+from commit `98706258b8bd093b144f11d286df8b9d31d9df7d`, directory
+`lichess/engines/V7P3R_v18.3_20251229/src/`.
 That commit's root source identifies as v18.2 and is NOT the selected archive.
 Do not mix current Python dependencies into the reference.
 

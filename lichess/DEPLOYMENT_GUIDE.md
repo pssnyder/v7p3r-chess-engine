@@ -1,8 +1,101 @@
 # V7P3R Lichess Bot - Production Deployment Guide
 
-**Last Updated**: 2026-05-03  
-**Current Production Version**: v18.3  
+**Last Updated**: 2026-12-24
+
+**Current Live Engine**: C# C0BR4 variant v4.0.3-dev
 **Environment**: GCP (v7p3r-lichess-bot project)
+
+## Current operations and live-learning policy
+
+The project now tests whether surrounding infrastructure and operational code
+can improve efficiency without changing engine intelligence. Prefer small,
+reversible live experiments and collected game evidence over extended
+speculative pre-checks. Chess losses are acceptable; credential exposure,
+unnecessary cloud permissions and impacts on unrelated projects are not.
+Keep the VM economical and measure resource use and actual costs before
+claiming savings. Release decisions belong to the owner.
+
+The active deployment is **systemd, not Docker**:
+
+- VM `v7p3r-bot-vm`, zone `us-central1-a`, project `v7p3r-lichess-bot`.
+- Service `v7p3r-bot`, running as the dedicated unprivileged `v7p3r` user.
+- C# engine `/opt/v7p3r/engine/C0BR4_v4.0`, SHA256
+  `54668384d890870760fbf4d04da9b3aa5e8ebaeff5f51a4d76205a46959112dc`.
+- Python lichess-bot client pinned to
+  `a31b965a8eda79f3a8ec76b49ef9349fbf6c63bd`. The client remains Python;
+  the chess decisions are produced by the C# UCI executable.
+- Token-free configuration `/etc/v7p3r/config.yml`; the startup wrapper
+  retrieves `lichess-bot-token` from Secret Manager without printing it.
+- Completed-game PGNs: `/var/lib/v7p3r/game_records`, grouped by opponent.
+- Incoming games: two concurrent games, at most one per opponent, humans
+  and bots, standard chess, rated and casual, bullet/blitz/rapid/classical.
+  Base time 60-1800 seconds, increment 2-180 seconds; no ultraBullet or
+  correspondence. This restores the preserved Python working configuration's
+  clock spread, not the generic upstream default.
+- Automatic rated standard matchmaking is enabled, with base times
+  60/120/180/300/600/900/1800 seconds and increments 2/3/5 seconds.
+  `challenge_timeout: 30` means **30 idle minutes** in the installed client,
+  not the 30 seconds claimed by an old comment. The owner approved preserving
+  the existing C# candidate policy. This creates a spread, not balanced samples.
+
+### December 24 activation correction
+
+The initial activation selected Python v18.6.3 instead of the C# candidate,
+disabled bot opponents and omitted `challenge.modes`. Overnight logs showed
+explicit bot rejections and a TypeError for mode validation. Online status
+and successful UCI initialization were insufficient evidence of actual play.
+Engine search/evaluation were not changed during the correction.
+
+Git history retains the upstream default but not the private working
+`lichess/config.yml` (Git-ignored). The preserved local working configuration
+and existing token-free C# candidate agree on the restored incoming clocks,
+modes and opponent policy. Do not claim a historical private runtime config
+was recovered from Git.
+
+The restored Linux artifact passed UCI readiness, start-position perft depth 3
+(8,902 nodes), four legal plies through the pinned client, and ten offline
+challenge acceptance/rejection cases. Secret Manager authentication confirmed
+the expected BOT account and `bot:play` scope. These are functional checks,
+not proof of equal playing strength, complete Linux validation or cost savings.
+
+At 15:56 UTC, incoming rated 3+2
+[Flower-Queen game bvGf4TcQ](https://lichess.org/bvGf4TcQ) was accepted and
+played. A single manual rated standard 5+3 verification challenge started
+[chengine_rookery game lL22DaHj](https://lichess.org/lL22DaHj).
+Both public PGNs contained moves and both engine processes ran the restored
+C# executable. Service restarts remained zero; service memory was about
+437 MiB with two active games. Flower-Queen won by resignation at approximately
+15:59 UTC (normal 0-1 result, not a time forfeit or abandonment). The local
+`v7p3r_bot games vs. Flower-Queen.pgn` was verified at 2,696 bytes with result,
+game ID and `180+2` clock headers. The second game continued and another
+incoming blitz challenge was accepted. This verifies the live play-to-PGN
+pipeline; it does not establish strength parity or sustained reliability.
+
+Use IAP and explicit project scoping from PowerShell:
+
+```powershell
+gcloud compute ssh v7p3r-bot-vm --zone=us-central1-a --project=v7p3r-lichess-bot --tunnel-through-iap --command="sudo systemctl status v7p3r-bot --no-pager"
+gcloud compute ssh v7p3r-bot-vm --zone=us-central1-a --project=v7p3r-lichess-bot --tunnel-through-iap --command="sudo journalctl -u v7p3r-bot -n 100 --no-pager"
+```
+
+For a live check, require an accepted challenge and actual moves, then inspect
+completed-game PGNs. Record engine identity/hash, time control, color, result,
+forfeits, service restarts and resource observations so Python/C# comparisons
+are attributable. Preserve search/evaluation while tuning one operational
+factor at a time. Do not label an online idle bot as proven to play.
+
+Protected pre-correction config/service copies are in
+`/etc/v7p3r/rollback-csharp-20261224` (root-only; the old config contains a
+credential). The previous Python files were preserved. For an emergency,
+stop with `sudo systemctl stop v7p3r-bot`; restoring the old config/service
+also restores its known no-play defects and Python engine, so it is not a
+successful comparison deployment. Do not download or commit credential backups.
+
+## Historical Python/Docker deployment procedures
+
+The remainder records the May 2026 deployment. Its VM names, Docker commands,
+versions, cost estimates and paths do not describe the active systemd service.
+Do not use it to replace the C# artifact or overwrite the live configuration.
 
 ---
 
