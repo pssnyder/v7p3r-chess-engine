@@ -150,6 +150,26 @@ Do not remove the current branch/reflog references for this maintenance.
 Remote history and Git LFS billing are unchanged by `git gc`; reclaiming remote
 historical objects requires a separately approved history rewrite.
 
+### Maintenance result
+
+Post-commit `git fsck --full` passed. Ordinary `git gc --prune=now` reduced
+the repository database from 1,091,245,174 bytes to 968,102,260 bytes, but
+reported one exact orphan with no pack index:
+
+`pack-3e931c599c718feda1d7b8fecaaba2cd4a5a1d70.pack`
+
+The file was 462,995,382 bytes, SHA256
+`55433BF817EF398EA00B3BCB3F989B0CEF62B9914437F938E58499488C6054ED`. It was not
+readable by Git and could not serve reachable history. With the owner's
+approved garbage-pruning scope and a successful integrity check, that exact
+file was removed. No wildcard or broad `.git` deletion was used.
+
+Final `git fsck --full` passed. The database is 505,106,878 bytes, down
+586,138,296 bytes (about 559 MiB or 53.7%) from the immediately pre-maintenance
+measurement. Final object accounting reports one 448.05 MiB pack, zero loose
+objects and zero garbage. Published history was not rewritten, and the remote
+Git/LFS objects are unaffected.
+
 ## Decisions required before implementation
 
 - Create a dedicated cleanup branch, or keep all changes on `main`.
